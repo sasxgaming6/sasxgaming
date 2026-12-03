@@ -1,0 +1,6 @@
+{
+  "name": "Sasx Gaming",
+  "description": "Sasx Gaming — Gaming Centre, Entertainment & Esports Arena in Alanganallur, Madurai, Tamil Nadu. Call 8300941843 or visit us.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

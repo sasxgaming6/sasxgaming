@@ -1,0 +1,317 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection probe document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // Global hardened helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 2 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'sasxgaming6@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidConsoleModel(model) {
+      return model in ['Simulator', 'PS4', 'PS4 Pro', 'PS4 Slim', 'PS2', 'PS5', 'Other'];
+    }
+
+    function isValidConsole(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'model', 'displaySpec', 'hourlyRateSolo',
+          'hourlyRateDuo', 'extraControllerRate', 'maxPlayers',
+          'liveStatus', 'featuredGames', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'model', 'displaySpec', 'hourlyRateSolo',
+          'hourlyRateDuo', 'extraControllerRate', 'maxPlayers',
+          'liveStatus', 'featuredGames', 'sortOrder', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id.size() <= 64 &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+        isValidConsoleModel(data.model) &&
+        data.displaySpec is string && data.displaySpec.size() >= 2 && data.displaySpec.size() <= 80 &&
+        data.hourlyRateSolo is int && data.hourlyRateSolo >= 10 && data.hourlyRateSolo <= 5000 &&
+        data.hourlyRateDuo is int && data.hourlyRateDuo >= 10 && data.hourlyRateDuo <= 5000 &&
+        data.extraControllerRate is int && data.extraControllerRate >= 0 && data.extraControllerRate <= 2000 &&
+        data.maxPlayers is int && data.maxPlayers >= 1 && data.maxPlayers <= 4 &&
+        data.liveStatus in ['available', 'occupied', 'maintenance'] &&
+        data.featuredGames is string && data.featuredGames.size() <= 140 &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 500 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSlotLock(data) {
+      return data.keys().hasAll(['consoleId', 'date', 'hour', 'bookingId', 'createdAt']) &&
+        data.keys().hasOnly(['consoleId', 'date', 'hour', 'bookingId', 'createdAt']) &&
+        isValidId(data.consoleId) && data.consoleId.size() <= 64 &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') &&
+        data.hour is int && data.hour >= 10 && data.hour <= 22 &&
+        isValidId(data.bookingId) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'consoleId', 'consoleName', 'consoleModel', 'date', 'startHour',
+          'durationHours', 'players', 'totalCost', 'lockIds', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'consoleId', 'consoleName', 'consoleModel', 'date', 'startHour',
+          'durationHours', 'players', 'totalCost', 'lockIds', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+        data.customerPhone is string && data.customerPhone.size() >= 10 && data.customerPhone.size() <= 20 &&
+        data.customerPhone.matches('^[0-9+\\-\\s]{10,20}$') &&
+        data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 120 &&
+        isValidId(data.consoleId) && data.consoleId.size() <= 64 &&
+        data.consoleName is string && data.consoleName.size() >= 2 && data.consoleName.size() <= 60 &&
+        isValidConsoleModel(data.consoleModel) &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') &&
+        data.startHour is int && data.startHour >= 10 && data.startHour <= 21 &&
+        data.durationHours is int && data.durationHours >= 1 && data.durationHours <= 3 &&
+        data.startHour + data.durationHours <= 23 &&
+        data.players is int && data.players >= 1 && data.players <= 4 &&
+        data.totalCost is int && data.totalCost >= 10 && data.totalCost <= 20000 &&
+        data.lockIds is list && data.lockIds.size() == data.durationHours &&
+        data.lockIds.size() >= 1 && data.lockIds.size() <= 3 &&
+        data.lockIds[0] is string &&
+        data.lockIds[0] == data.consoleId + '_' + data.date + '_' + string(data.startHour) &&
+        (data.lockIds.size() < 2 || data.lockIds[1] == data.consoleId + '_' + data.date + '_' + string(data.startHour + 1)) &&
+        (data.lockIds.size() < 3 || data.lockIds[2] == data.consoleId + '_' + data.date + '_' + string(data.startHour + 2)) &&
+        data.notes is string && data.notes.size() <= 200 &&
+        data.status in ['confirmed', 'cancelled', 'completed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActiveSession(data) {
+      return data.keys().hasAll([
+          'consoleId', 'consoleName', 'playerLabel', 'players', 'playingHours',
+          'calculatedCost', 'startedAtMs', 'endsAtMs', 'alarmAcknowledged', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'consoleId', 'consoleName', 'playerLabel', 'players', 'playingHours',
+          'calculatedCost', 'startedAtMs', 'endsAtMs', 'alarmAcknowledged', 'updatedAt'
+        ]) &&
+        isValidId(data.consoleId) && data.consoleId.size() <= 64 &&
+        data.consoleName is string && data.consoleName.size() >= 2 && data.consoleName.size() <= 60 &&
+        data.playerLabel is string && data.playerLabel.size() <= 60 &&
+        data.players is int && data.players >= 1 && data.players <= 4 &&
+        (data.playingHours is int || data.playingHours is float) &&
+        data.playingHours > 0 && data.playingHours <= 24 &&
+        data.calculatedCost is int && data.calculatedCost >= 0 && data.calculatedCost <= 50000 &&
+        data.startedAtMs is int && data.startedAtMs > 0 &&
+        data.endsAtMs is int && data.endsAtMs > data.startedAtMs &&
+        data.alarmAcknowledged is bool &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRevenueLog(data) {
+      return data.keys().hasAll([
+          'consoleId', 'consoleName', 'consoleModel', 'players',
+          'playingHours', 'amount', 'date', 'note', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'consoleId', 'consoleName', 'consoleModel', 'players',
+          'playingHours', 'amount', 'date', 'note', 'createdAt'
+        ]) &&
+        isValidId(data.consoleId) && data.consoleId.size() <= 64 &&
+        data.consoleName is string && data.consoleName.size() >= 2 && data.consoleName.size() <= 60 &&
+        isValidConsoleModel(data.consoleModel) &&
+        data.players is int && data.players >= 1 && data.players <= 4 &&
+        (data.playingHours is int || data.playingHours is float) &&
+        data.playingHours > 0 && data.playingHours <= 24 &&
+        data.amount is int && data.amount >= 0 && data.amount <= 100000 &&
+        data.date is string && data.date.size() == 10 && data.date.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$') &&
+        data.note is string && data.note.size() <= 140 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidProfitConfig(data) {
+      return data.keys().hasAll([
+          'rent', 'electricity', 'internet', 'maintenance',
+          'staff', 'other', 'workingDaysPerMonth', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'rent', 'electricity', 'internet', 'maintenance',
+          'staff', 'other', 'workingDaysPerMonth', 'updatedAt'
+        ]) &&
+        data.rent is int && data.rent >= 0 && data.rent <= 500000 &&
+        data.electricity is int && data.electricity >= 0 && data.electricity <= 200000 &&
+        data.internet is int && data.internet >= 0 && data.internet <= 50000 &&
+        data.maintenance is int && data.maintenance >= 0 && data.maintenance <= 200000 &&
+        data.staff is int && data.staff >= 0 && data.staff <= 300000 &&
+        data.other is int && data.other >= 0 && data.other <= 200000 &&
+        data.workingDaysPerMonth is int && data.workingDaysPerMonth >= 1 && data.workingDaysPerMonth <= 31 &&
+        data.updatedAt is timestamp;
+    }
+
+    // Admin directory (read own record only)
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    // Public Gaming Console & Simulator Stations (Zero PII)
+    match /consoles/{consoleId} {
+      allow get: if isValidId(consoleId);
+      allow list: if true;
+      allow create: if isAdmin() &&
+        isValidId(consoleId) &&
+        isValidConsole(incoming()) &&
+        incoming().id == consoleId &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(consoleId) &&
+        isValidConsole(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'model', 'displaySpec', 'hourlyRateSolo', 'hourlyRateDuo',
+          'extraControllerRate', 'maxPlayers', 'liveStatus', 'featuredGames',
+          'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(consoleId);
+    }
+
+    // Public Slot Locks (Zero PII - prevents double booking)
+    match /slot_locks/{lockId} {
+      allow get: if isValidId(lockId);
+      allow list: if true;
+      allow create: if isVerifiedUser() &&
+        isValidId(lockId) &&
+        isValidSlotLock(incoming()) &&
+        lockId == incoming().consoleId + '_' + incoming().date + '_' + string(incoming().hour) &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/consoles/$(incoming().consoleId)) &&
+        getAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId)).data.userId == request.auth.uid;
+      allow update: if false;
+      allow delete: if isVerifiedUser() &&
+        isValidId(lockId) && (
+          isAdmin() ||
+          get(/databases/$(database)/documents/bookings/$(existing().bookingId)).data.userId == request.auth.uid
+        );
+    }
+
+    // Private Customer Bookings (PII protected)
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() && isValidId(bookingId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() &&
+        isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'confirmed' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/consoles/$(incoming().consoleId)) &&
+        existsAfter(/databases/$(database)/documents/slot_locks/$(incoming().lockIds[0])) &&
+        (incoming().lockIds.size() < 2 || existsAfter(/databases/$(database)/documents/slot_locks/$(incoming().lockIds[1]))) &&
+        (incoming().lockIds.size() < 3 || existsAfter(/databases/$(database)/documents/slot_locks/$(incoming().lockIds[2])));
+      allow update: if isVerifiedUser() &&
+        isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+          ) || (
+            existing().status != 'cancelled' &&
+            existing().status != 'completed' &&
+            existing().userId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+            incoming().status == 'cancelled'
+          )
+        );
+      allow delete: if isAdmin() && isValidId(bookingId);
+    }
+
+    // Admin-only live floor timer & alarm state
+    match /active_sessions/{consoleId} {
+      allow get: if isAdmin() && isValidId(consoleId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(consoleId) &&
+        isValidActiveSession(incoming()) &&
+        incoming().consoleId == consoleId &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(consoleId) &&
+        isValidActiveSession(incoming()) &&
+        incoming().consoleId == existing().consoleId &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'consoleName', 'playerLabel', 'players', 'playingHours',
+          'calculatedCost', 'startedAtMs', 'endsAtMs', 'alarmAcknowledged', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(consoleId);
+    }
+
+    // Admin-only revenue log entries
+    match /revenue_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidRevenueLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    // Admin-only profit calculator settings
+    match /admin_settings/{settingId} {
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidProfitConfig(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() &&
+        isValidId(settingId) &&
+        isValidProfitConfig(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'rent', 'electricity', 'internet', 'maintenance',
+          'staff', 'other', 'workingDaysPerMonth', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}

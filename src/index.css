@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #07090F;
+    color: #F1F5F9;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.gaming-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(0, 212, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(168, 85, 247, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.btn-glow-blue {
+  box-shadow: 0 0 24px -4px rgba(0, 212, 255, 0.45);
+}
+
+.btn-glow-blue:hover {
+  box-shadow: 0 0 32px -2px rgba(0, 212, 255, 0.65);
+}
+
+.btn-glow-green {
+  box-shadow: 0 0 22px -4px rgba(16, 232, 138, 0.4);
+}
+
+.btn-glow-green:hover {
+  box-shadow: 0 0 30px -2px rgba(16, 232, 138, 0.6);
+}
+

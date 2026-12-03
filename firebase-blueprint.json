@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "Console": {
+      "title": "Gaming Console or Simulator Station",
+      "description": "Publicly readable station configuration (Simulator, PS4, PS2, PS5), hourly pricing in INR, and live availability status. Zero PII.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "model": {
+          "type": "string",
+          "enum": ["Simulator", "PS4", "PS4 Pro", "PS4 Slim", "PS2", "PS5", "Other"]
+        },
+        "displaySpec": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "hourlyRateSolo": { "type": "integer" },
+        "hourlyRateDuo": { "type": "integer" },
+        "extraControllerRate": { "type": "integer" },
+        "maxPlayers": { "type": "integer" },
+        "liveStatus": {
+          "type": "string",
+          "enum": ["available", "occupied", "maintenance"]
+        },
+        "featuredGames": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140
+        },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "model",
+        "displaySpec",
+        "hourlyRateSolo",
+        "hourlyRateDuo",
+        "extraControllerRate",
+        "maxPlayers",
+        "liveStatus",
+        "featuredGames",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Customer Session Booking",
+      "description": "Customer station reservation containing PII. Strictly scoped to owner or verified admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "customerPhone": { "type": "string", "minLength": 10, "maxLength": 20, "pattern": "^[0-9+\\-\\s]{10,20}$" },
+        "customerEmail": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "consoleId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "consoleName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "consoleModel": {
+          "type": "string",
+          "enum": ["Simulator", "PS4", "PS4 Pro", "PS4 Slim", "PS2", "PS5", "Other"]
+        },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$" },
+        "startHour": { "type": "integer" },
+        "durationHours": { "type": "integer" },
+        "players": { "type": "integer" },
+        "totalCost": { "type": "integer" },
+        "lockIds": { "type": "array" },
+        "notes": { "type": "string", "minLength": 0, "maxLength": 200 },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "consoleId",
+        "consoleName",
+        "consoleModel",
+        "date",
+        "startHour",
+        "durationHours",
+        "players",
+        "totalCost",
+        "lockIds",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlotLock": {
+      "title": "Public Console Time-Slot Lock",
+      "description": "Zero-PII availability lock preventing double-bookings.",
+      "type": "object",
+      "properties": {
+        "consoleId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$" },
+        "hour": { "type": "integer" },
+        "bookingId": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["consoleId", "date", "hour", "bookingId", "createdAt"]
+    },
+    "ActiveSession": {
+      "title": "Admin Active Floor Timer Session",
+      "description": "Admin-only active floor timer with playing hours, calculated price, and alarm end timestamp.",
+      "type": "object",
+      "properties": {
+        "consoleId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "consoleName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "playerLabel": { "type": "string", "minLength": 0, "maxLength": 60 },
+        "players": { "type": "integer" },
+        "playingHours": { "type": "number" },
+        "calculatedCost": { "type": "integer" },
+        "startedAtMs": { "type": "integer" },
+        "endsAtMs": { "type": "integer" },
+        "alarmAcknowledged": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "consoleId",
+        "consoleName",
+        "playerLabel",
+        "players",
+        "playingHours",
+        "calculatedCost",
+        "startedAtMs",
+        "endsAtMs",
+        "alarmAcknowledged",
+        "updatedAt"
+      ]
+    },
+    "RevenueLog": {
+      "title": "Admin Revenue Entry",
+      "description": "Admin-only completed session or walk-in revenue entry used in profit calculation.",
+      "type": "object",
+      "properties": {
+        "consoleId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "consoleName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "consoleModel": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "players": { "type": "integer" },
+        "playingHours": { "type": "number" },
+        "amount": { "type": "integer" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^20[0-9]{2}-[01][0-9]-[0-3][0-9]$" },
+        "note": { "type": "string", "minLength": 0, "maxLength": 140 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "consoleId",
+        "consoleName",
+        "consoleModel",
+        "players",
+        "playingHours",
+        "amount",
+        "date",
+        "note",
+        "createdAt"
+      ]
+    },
+    "AdminProfitConfig": {
+      "title": "Admin Expense & Profit Configuration",
+      "description": "Admin-only monthly operating expense configuration for profit calculation.",
+      "type": "object",
+      "properties": {
+        "rent": { "type": "integer" },
+        "electricity": { "type": "integer" },
+        "internet": { "type": "integer" },
+        "maintenance": { "type": "integer" },
+        "staff": { "type": "integer" },
+        "other": { "type": "integer" },
+        "workingDaysPerMonth": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "rent",
+        "electricity",
+        "internet",
+        "maintenance",
+        "staff",
+        "other",
+        "workingDaysPerMonth",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/consoles/{consoleId}": {
+      "schema": { "$ref": "#/entities/Console" },
+      "description": "Public gaming consoles and simulator stations with pricing and live availability"
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Customer slot reservations (PII protected)"
+    },
+    "/slot_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/SlotLock" },
+      "description": "Atomic zero-PII hourly slot reservation locks"
+    },
+    "/active_sessions/{consoleId}": {
+      "schema": { "$ref": "#/entities/ActiveSession" },
+      "description": "Admin-only live playing hours timer and alarm state per console"
+    },
+    "/revenue_logs/{logId}": {
+      "schema": { "$ref": "#/entities/RevenueLog" },
+      "description": "Admin-only logged session revenue entries for profit tracking"
+    },
+    "/admin_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AdminProfitConfig" },
+      "description": "Admin-only profit calculator expense configuration"
+    }
+  }
+}
